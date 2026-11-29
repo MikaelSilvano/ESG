@@ -14,8 +14,16 @@ NOT_STATEMENT = re.compile(r"(catatan\s+atas\s+laporan\s+keuangan\s+konsolidasia
                            r"ikhtisar|highlights|tinjauan\s+keuangan|financial\s+review)", re.I)
 
 
+# Beberapa PDF (mis. WTON 2025) memakai font simbol: huruf ASCII disimpan di area Unicode privat U+F020-U+F0FF
+_PUA = {c: c - 0xF000 for c in range(0xF020, 0xF100)}
+
+
+def fix_pua(t: str) -> str:
+    return t.translate(_PUA) if any(0xF020 <= ord(ch) < 0xF100 for ch in t) else t
+
+
 def _norm(t: str) -> str:
-    return re.sub(r"\s+", " ", t)
+    return re.sub(r"\s+", " ", fix_pua(t))
 
 
 def page_texts(doc: pymupdf.Document) -> list[str]:
@@ -34,7 +42,7 @@ def find_panel_statements(doc: pymupdf.Document):
         if w < h * 1.3:
             continue
         mid = w * 0.5
-        ws = sorted(page.get_text("words"), key=lambda t: (round(t[1] / 3), t[0]))
+        ws = sorted(((*t[:4], fix_pua(t[4]), *t[5:]) for t in page.get_text("words")), key=lambda t: (round(t[1] / 3), t[0]))
         left = _norm(" ".join(t[4] for t in ws if t[0] < mid))
         right = _norm(" ".join(t[4] for t in ws if t[0] >= mid))
         if (BS_TITLE.search(left[:900]) and IS_TITLE.search(right[:900]) and _has_amount_rows(left)
@@ -46,7 +54,7 @@ def find_panel_statements(doc: pymupdf.Document):
 def find_statements(texts: list[str]) -> tuple[list[int], list[int]]:
     """Kembalikan (halaman neraca, halaman laba rugi) — nomor halaman PDF (mulai 1).
 
-    Neraca = 1-4 halaman berurutan berjudul 'laporan posisi keuangan' yang memuat kolom
+    Neraca = 1-5 halaman berurutan berjudul 'laporan posisi keuangan' yang memuat kolom
     'Catatan/Notes' dan angka; laporan laba rugi = halaman berikutnya (<= 4 halaman setelahnya)."""
     n = len(texts)
 
@@ -75,7 +83,7 @@ def find_statements(texts: list[str]) -> tuple[list[int], list[int]]:
                 continue
             run = [i]
             j = i + 1
-            while j < n and len(run) < 4 and is_bs(j):
+            while j < n and len(run) < 5 and is_bs(j):
                 run.append(j)
                 j += 1
             # laba rugi dalam 0-4 halaman setelah neraca
@@ -95,7 +103,7 @@ def half_pages(doc: pymupdf.Document):
     out = []
     for i, page in enumerate(doc):
         w, h = page.rect.width, page.rect.height
-        ws = sorted(page.get_text("words"), key=lambda t: (round(t[1] / 3), t[0]))
+        ws = sorted(((*t[:4], fix_pua(t[4]), *t[5:]) for t in page.get_text("words")), key=lambda t: (round(t[1] / 3), t[0]))
         if w < h * 1.3:
             out.append((i + 1, None, _norm(" ".join(t[4] for t in ws))))
             continue

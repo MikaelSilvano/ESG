@@ -360,7 +360,7 @@ dalam laporan tahunan, lalu mengisi sheet **CoD** dan **Vab. X** pada *RATIO DAT
 
 | File | Isi |
 |---|---|
-| `hasil/RATIO DATA SKRIPSI - HASIL.xlsx` | Excel RATIO DATA SKRIPSI dengan sheet CoD & Vab. X terisi untuk 21 perusahaan (14 sebelumnya + SSIA, TBIG, TLKM, TOWR, POWR, IPCM, TOTL; DEWA tetap seperti aslinya). TOTL tidak memiliki pinjaman bank/obligasi dan tidak menyajikan beban keuangan, sehingga CoD dan Interest Coverage TOTL dikosongkan (bukan 0%) |
+| `hasil/RATIO DATA SKRIPSI - HASIL.xlsx` | Excel RATIO DATA SKRIPSI dengan sheet CoD & Vab. X terisi untuk 26 perusahaan (14 sebelumnya + MEDC, PGAS, INCO, ISSP, WTON + SSIA, TBIG, TLKM, TOWR, POWR, IPCM, TOTL; DEWA tetap seperti aslinya). INCO hanya memiliki liabilitas sewa sebagai utang berbunga, sehingga CoD-nya di atas 100% (biaya keuangan termasuk beban akresi provisi); mohon dipertimbangkan sebelum dipakai di regresi. TOTL tidak memiliki pinjaman bank/obligasi dan tidak menyajikan beban keuangan, sehingga CoD dan Interest Coverage TOTL dikosongkan (bukan 0%) |
 | `hasil/BUKTI RASIO - RATIO DATA SKRIPSI.xlsx` | Bukti setiap angka: laporan tahunan sumber, halaman PDF, nama pos di laporan; rincian pos utang berbunga yang masuk/tidak masuk; daftar yang perlu dicek |
 
 **Cost of Debt (CoD)** = Beban keuangan ÷ rata-rata utang berbunga (tahun t dan t-1)

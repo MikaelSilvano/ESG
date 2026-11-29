@@ -74,7 +74,8 @@ def parse_amount(s: str) -> float | None:
 
 
 def _words(page: pymupdf.Page) -> list[Word]:
-    ws = [Word(w[0], w[1], w[2], w[3], w[4]) for w in page.get_text("words")]
+    from .locate import fix_pua
+    ws = [Word(w[0], w[1], w[2], w[3], fix_pua(w[4])) for w in page.get_text("words")]
     # gabungkan "(" yang terpisah dari angkanya, mis. "(" "5.430.580.843)"
     out: list[Word] = []
     for w in sorted(ws, key=lambda w: (round(w.yc), w.x0)):
@@ -191,8 +192,12 @@ def parse_pages(doc: pymupdf.Document, pages: list, clip: tuple[float, float] | 
             label_en = " ".join(en_w).strip()
             if not amts:
                 txt = label or label_en
+                # judul bagian yang terpecah dua baris, mis. "LIABILITAS" / "JANGKA PENDEK" (PGAS)
+                _strip = lambda s: re.sub(r"\s*\((lanjutan|continued)\)\s*$", "", s, flags=re.I).strip()
+                joined = _strip(f"{pending[-1]} {label}") if pending and label and \
+                    re.match(r"^(liabilitas|liabilities)(\s*\((lanjutan|continued)\))?$", pending[-1], re.I) else ""
                 for name, pat in SEC_PATTERNS:
-                    if pat.match(label) or pat.match(label_en):
+                    if pat.match(label) or pat.match(label_en) or (joined and pat.match(joined)):
                         if name == "LJPJ" and section == "LJP" and not cl_closed:
                             # "Liabilitas jangka panjang / jatuh tempo dalam satu tahun" di dalam liabilitas lancar
                             sub = "jatuh tempo satu tahun"
