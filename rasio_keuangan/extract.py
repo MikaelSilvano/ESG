@@ -89,13 +89,17 @@ def extract_report(path, year: int, model=None) -> ReportFacts:
     """`path` boleh berupa satu file atau daftar file (laporan tahunan + laporan keuangan terpisah);
     file pertama yang memuat laporan posisi keuangan & laba rugi dipakai."""
     paths = list(path) if isinstance(path, (list, tuple)) else [path]
-    first = None
+    first, best = None, None
     for p in paths:
         rf = _extract_one(Path(p), year, model)
         first = first or rf
         if rf.bs_pages and rf.is_pages:
-            return rf
-    return first
+            if len(rf.facts) >= 5:      # laporan keuangan lengkap terbaca: pakai file ini
+                return rf
+            # halaman ditemukan tetapi angka tidak terbaca (mis. ringkasan di laporan tahunan): coba file berikutnya
+            if best is None or _score(rf) > _score(best):
+                best = rf
+    return best or first
 
 
 def _strategies(doc):
